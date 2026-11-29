@@ -11,8 +11,16 @@ jobs:
     with:
       toolchains: none
 
+  check:
+    uses: intisy/tarn/.github/workflows/check-docs.yml@51a6982a3c6c409e3b5fdc7ece5a503812f85585
+    with:
+      standard-ref: 51a6982a3c6c409e3b5fdc7ece5a503812f85585
+      mode: check
+    secrets:
+      envPAT: ${{ secrets.TARN_TOKEN }}
+
   promote:
-    needs: test
+    needs: [test, check]
     uses: intisy/workflows/.github/workflows/promote.yml@main
     permissions:
       contents: write
