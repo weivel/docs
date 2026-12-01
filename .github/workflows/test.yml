@@ -12,9 +12,9 @@ jobs:
       toolchains: none
 
   check:
-    uses: intisy/tarn/.github/workflows/check-docs.yml@51a6982a3c6c409e3b5fdc7ece5a503812f85585
+    uses: intisy/tarn/.github/workflows/check-docs.yml@1b816d0c0927b2803059c00fa9d5bd97ac0e6338
     with:
-      standard-ref: 51a6982a3c6c409e3b5fdc7ece5a503812f85585
+      standard-ref: 1b816d0c0927b2803059c00fa9d5bd97ac0e6338
       mode: check
     secrets:
       envPAT: ${{ secrets.TARN_TOKEN }}
