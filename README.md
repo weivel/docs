@@ -4,11 +4,11 @@ weivel is a plugin platform: a host loads plugins, and weivel decides whether ea
 - [languages/](languages/) - what every language implementation holds, how a new one is added, and how each language reaches C
 
 <!-- generated: org-repos -->
-- [weivel/c](https://github.com/weivel/c) - the C language implementation, for a host written in C that runs plugins written in C
-- [weivel/conformance](https://github.com/weivel/conformance) - the conformance kit: weivel's behaviour as vectors, the runner, the drift checks and every timing budget
-- [weivel/core](https://github.com/weivel/core) - the plugin engine in C, where every decision is made, and the contract every language implementation follows
-- [weivel/java](https://github.com/weivel/java) - the Java language implementation, one jar for Java 8 and later
-- [weivel/rust](https://github.com/weivel/rust) - the Rust language implementation, for a host written in Rust that runs plugins written in Rust
-- [weivel/standard](https://github.com/weivel/standard) - the replaceable defaults in C: the JSON manifest, layout and discovery, identities, the service definitions and the mirror list
-- [weivel/typescript](https://github.com/weivel/typescript) - the TypeScript language implementation, for plugins written in TypeScript or JavaScript
+- [weivel/c](https://github.com/weivel/c) - The C language implementation of weivel, for a host written in C that runs plugins written in C.
+- [weivel/conformance](https://github.com/weivel/conformance) - The conformance kit is weivel's exam: the one place that says what every weivel engine must do, and the checks that hold every weivel repository to its rules.
+- [weivel/core](https://github.com/weivel/core) - The core is weivel's plugin engine, written in C: the one place the plugin platform's decisions are made, so every language implementation that wraps it sees the same decisions.
+- [weivel/java](https://github.com/weivel/java) - The Java language implementation of weivel, for a host written in Java that runs plugins written in Java.
+- [weivel/rust](https://github.com/weivel/rust) - The Rust language implementation of weivel, for a host written in Rust that runs plugins written in Rust.
+- [weivel/standard](https://github.com/weivel/standard) - The weivel standard is the default layer weivel ships beside its core: one C library that a host may link or ignore, holding everything the core deliberately does not know.
+- [weivel/typescript](https://github.com/weivel/typescript) - The TypeScript language implementation of weivel: a package that binds the C core and the C standard through koffi, a native addon that calls C from JavaScript, so that a plugin written in TypeScript or JavaScript can be hosted.
 <!-- end generated -->
