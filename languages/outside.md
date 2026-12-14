@@ -57,5 +57,5 @@ plan or writes a record, and, for calls between processes, a Unix socket or name
 endpoint in C, through `node:net` and Rust's own in Task 4). Nothing else: no network beyond that local endpoint, no
 environment the host program was not told to read, no process started by the layer itself.
 
-Measured 2026-12-10 against core `c9e7e55`, standard `cd0d7ce`, c `b8bcd61`, typescript `a765b41` and rust `8ae5315`;
+Measured 2026-12-10 against core `97427e7`, standard `33b7e4c`, c `11a77ee`, typescript `6e73122` and rust `544ea09`;
 a change to any of these lists lands in the same commit as the code that makes it.
