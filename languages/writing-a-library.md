@@ -102,7 +102,8 @@ end <number of lines before this one>
   `u32`, and may grow; its number counts the members it was first published with. Elements of an array and structs held
   by value are `unsized`, with 0.
 - **`count`** names the `size` parameter or member beside a list that counts it. **`release`** names the operation that
-  frees an answer.
+  frees an answer. A handle names its release wherever it stands, as an input too, and in the release itself:
+  `operation shop close nothing` takes `parameter order handle input none shop_order - close`.
 - **`borrows`** says a table handed in is not kept after the call, **`blocks`** that the operation may wait, and
   **`cancels`** that it ends a running call of another ([more](https://github.com/weivel/standard/tree/HEAD/docs/descriptions.md)).
 - **A nested table**, one that is handed in or answered, has its own `definition` after the contract's; `of` says which
@@ -126,7 +127,11 @@ The standard's own structs for `value`, with their offsets, are
 [a table](https://github.com/weivel/standard/tree/HEAD/docs/structs.md), and `weivel-library layout` prints them.
 Whatever the text gets wrong, `weivel-library` names by its line, with what to do.
 
-Two more files stand beside it. `library.json`:
+The text has no place for what an operation means, what a number stands for, or on which thread a table is called back.
+Write that for people, in the library's own documentation, one entry for each operation.
+
+Two more files stand beside it. `library.json`, whose `importName` is lowercase words joined by single hyphens or dots,
+as an id is, whatever the library's file is called:
 
 ```
 {
@@ -169,6 +174,10 @@ The text says what is passed; these say how, and no tool finds every breach of t
 - **Threads.** One table serves every caller, so every operation may be called from any thread at any time. Hold no lock
   while calling a table that was handed in.
 - **Nothing unwinds out.** A crash must not travel from the library into its caller.
+- **Unloading.** A program may unload a library it no longer uses, and code that then still runs, a thread or a signal
+  handler of yours or of something you depend on, ends the program. End your threads in the last release, and keep the
+  library loaded when you cannot: `GetModuleHandleExW` with `GET_MODULE_HANDLE_EX_FLAG_PIN` on Windows, a second `dlopen`
+  of itself with `RTLD_NODELETE` elsewhere.
 
 ## The example, in Rust
 
@@ -318,6 +327,9 @@ The text becomes part of the library through `include_str!`, with a NUL after it
 - **Run every exported function inside `catch_unwind`** and answer a refusal. A panic that reaches the edge of an
   `extern "C"` function ends the program.
 - **Never set `panic = "abort"`** in a profile: it switches `catch_unwind` off, and any panic ends the caller's program.
+  `#[cfg(panic = "abort")] compile_error!("a panic must be caught");` holds that when it is built.
+- Cargo tells a test nothing of where the shared library lies, so build it first, with a `cargo build` of its own, and
+  hand its path to the tests below.
 - A panic still prints a line to the program's error stream, and running out of memory still ends the program.
 - `rustc` links through `cc` on Linux and macOS, and on Windows through Visual Studio's linker, unless told otherwise. It
   compiles no C with them.
@@ -433,6 +445,9 @@ weivel-library call library.json <library> greeting.calls
 weivel-library call --caller older library.json <library> greeting.calls
 weivel-library call --caller newer library.json <library> greeting.calls
 ```
+
+Until something in your text has grown past its first shape, the older run proves nothing, and says so. The mistake it
+finds, a whole struct written into a smaller one, is invisible until then, so look at each place that writes an answer.
 
 An operation no line calls is a fault, or a line `uncalled <contract> <operation> "<why>"` says why. A run leaves with
 0 when all agrees. None of the three finds memory that is never freed.
