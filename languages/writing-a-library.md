@@ -100,12 +100,13 @@ end <number of lines before this one>
   pointer. An answer is a pointer to an empty place of the caller's. A refusal comes last.
 - **A struct** lists its members in order, the table's own struct its data members alone. `sized` begins with `size`, a
   `u32`, and may grow; its number counts the members it was first published with. Elements of an array and structs held
-  by value are `unsized`, with 0.
+  by value are `unsized`, with 0. Structs may stand in any order, and enums come after all of them.
 - **`count`** names the `size` parameter or member beside a list that counts it. **`release`** names the operation that
   frees an answer. A handle names its release wherever it stands, as an input too, and in the release itself:
   `operation shopping_table close nothing` takes `parameter list handle input none shopping_list - close`.
 - **`borrows`** says a table handed in is not kept after the call, **`blocks`** that the operation may wait, and
   **`cancels`** that it ends a running call of another ([more](https://github.com/weivel/standard/tree/HEAD/docs/descriptions.md)).
+- **Yes or no** has no kind of its own: take a `u32` with an enum of two entries.
 - **A nested table**, one that is handed in or answered, has its own `definition` after the contract's; `of` says which
   contract it was copied from.
 
@@ -123,9 +124,19 @@ end <number of lines before this one>
 | `definition` | `const T *`, a table | `const T **` | type: its definition |
 | `context` `storage` | `void *` | | |
 
+Four lines the examples do not show: a struct handed in, an enum's value as an answer, a list of texts, and an enum:
+
+```
+  parameter entry pointer input struct shopping_item - -
+  parameter unit u32 answer none shopping_unit - -
+  member done texts none - done_count -
+enum shopping_table shopping_unit
+```
+
 The standard's own structs for `value`, with their offsets, are
 [a table](https://github.com/weivel/standard/tree/HEAD/docs/structs.md), and `weivel-library layout` prints them.
-Whatever the text gets wrong, `weivel-library` names by its line, with what to do.
+`weivel-library` names a line it cannot read by its number. A fault in what the lines say together it names by its place,
+counted from 0: `operations[1].parameters[1].release` is the release of the second parameter of the second operation.
 
 The text has no place for what an operation means, what a number stands for, or on which thread a table is called back.
 Write that for people, in the library's own documentation, one entry for each operation.
@@ -159,13 +170,14 @@ crate-type = ["cdylib"]
 The text says what is passed; these say how, and no tool finds every breach of them:
 
 - **Status.** A `u32`: 0 ok, 1 none (there is no such thing), 2 malformed (the caller broke the call: a NULL that must
-  not be, a struct too small, an answer still full), 3 refused (understood and declined), 4 out of memory. A library
+  not be, a struct too small, an answer whose `storage` is not NULL), 3 refused (understood and declined), 4 out of memory. A library
   fills an answer on 0 alone and a refusal on 3 alone, and a refusal may be NULL.
 - **`size`.** A struct that begins with its `size` belongs to the caller, who may have been built before your last
   member was added, or after the next one will be. Read and write only the bytes its `size` covers. Answer malformed
   only when it ends before the first shape; never compare it with your own struct's size. A member the caller does not
   have reads as empty, and a function past a table's `size` is not called. Writing your whole struct into a smaller one
-  overwrites the caller's memory. Never change `size`.
+  overwrites the caller's memory. Never change `size`. What a longer struct holds past yours you never filled, so it asks
+  nothing of you.
 - **Growing.** New members and operations are added at the end, the numbers for the first shape stay, and the revision
   rises by one, in the text and in `library.json`.
 - **Whoever answers, frees.** What an answer points at is yours until the caller hands it to the release the text names.
@@ -461,7 +473,9 @@ unsafe extern "C" fn close(_: *mut c_void, list: *mut List) {
 | C | the bytes of the file, written into a source by the build | any struct | `__declspec(dllexport)` on Windows |
 
 - **Zig**: a panic ends the program and cannot be caught, so build with safety on, answer every error as a status, and
-  take every pointer as `?*`. A status is `enum(u32) { ok, none, malformed, refused, out_of_memory, _ }`, open for
+  take every pointer as `?*`. `zig build-lib -dynamic -O ReleaseSafe --name greeting greeting.zig` makes the shared
+  library. For the layout test, `std.meta.fieldNames`, `@offsetOf`, `@FieldType` and `@sizeOf` print the lines of a struct
+  by themselves, and `zig test greeting.zig` compares them. A status is `enum(u32) { ok, none, malformed, refused, out_of_memory, _ }`, open for
   numbers to come.
 - **C**: adding to the largest signed number is undefined, and so is reading a struct past the caller's `size`.
 - **Go** builds a shared library only with a C compiler at hand, and brings a runtime of its own that cannot be unloaded.
@@ -484,18 +498,21 @@ cannot see from a finished library what its functions take. An author needs all 
 A host does the first at every load. The other two are the author's alone, and only the third finds two functions of one
 shape that were swapped.
 
-**The layout.** `weivel-library layout greeting.contracts` prints a line for each struct, member, entry of an enum and
-function:
+**The layout.** `weivel-library layout greeting.contracts` prints a line for each contract, definition, struct, member,
+entry of an enum and function:
 
 ```
+contract <id>
+definition <table>
 struct <name> <size> <first shape>
 member <struct> <name> <kind> <offset> <size>
 entry <enum> <name> <number>
 operation <table> <name> <offset>
 ```
 
-Print the same from your own structs, every struct of the text and the table, and compare both ways, so one that is
-missing on either side is found. At the end of `src/lib.rs`, run by
+Print the lines from `struct` on from your own structs, every struct of the text and the table, and compare both ways, so
+one that is missing on either side is found. Compare the size of each member and the first shape too: a member made
+smaller can leave every offset as it was, and no other test finds that or a wrong number after `sized`. At the end of `src/lib.rs`, run by
 `weivel-library layout greeting.contracts > layout.txt` and then `cargo test` with `LAYOUT=layout.txt` in the
 environment:
 
@@ -504,10 +521,17 @@ environment:
 mod layout {
     use super::*;
 
+    fn width<T, M>(_: fn(&T) -> &M) -> usize {
+        size_of::<M>()
+    }
+
     macro_rules! places {
-        ($lines:ident, $type:ty, $name:literal, $($word:literal $member:ident)*) => {
-            $lines.push(format!("struct {} {}", $name, size_of::<$type>()));
-            $($lines.push(format!("{} {} {} {}", $word, $name, stringify!($member), offset_of!($type, $member)));)*
+        ($lines:ident, $type:ty, $name:literal, $first:expr, $($member:ident)* $(; $($operation:ident)*)?) => {
+            $lines.push(format!("struct {} {} {}", $name, size_of::<$type>(), $first));
+            $($lines.push(format!("member {} {} {} {}", $name, stringify!($member), offset_of!($type, $member),
+                width(|whole: &$type| &whole.$member)));)*
+            $($($lines.push(format!("operation {} {} {}", $name, stringify!($operation),
+                offset_of!($type, $operation)));)*)?
         };
     }
 
@@ -516,20 +540,18 @@ mod layout {
     #[test]
     fn is_what_the_text_says() {
         let mut ours: Vec<String> = Vec::new();
-        places!(ours, Answer, "greeting_answer", "member" size "member" text "member" storage);
-        places!(ours, Refusal, "greeting_refusal", "member" size "member" detail "member" fix "member" storage);
-        places!(ours, Table, "greeting_table", "member" size "member" context
-            "operation" greet "operation" release_answer "operation" release_refusal);
+        places!(ours, Answer, "greeting_answer", ANSWER_FIRST, size text storage);
+        places!(ours, Refusal, "greeting_refusal", REFUSAL_FIRST, size detail fix storage);
+        places!(ours, Table, "greeting_table", size_of::<Table>(), size context; greet release_answer release_refusal);
         let written = std::fs::read_to_string(std::env::var("LAYOUT").expect("LAYOUT names a file")).unwrap();
         let texts: Vec<String> = written
             .lines()
             .filter_map(|line| {
                 let words: Vec<&str> = line.split(' ').collect();
                 match words[..] {
-                    ["struct", name, size, ..] => Some(format!("struct {name} {size}")),
-                    ["member", of, name, _, offset, _] => Some(format!("member {of} {name} {offset}")),
-                    ["operation", of, name, offset, ..] => Some(format!("operation {of} {name} {offset}")),
-                    _ => None,
+                    ["contract", ..] | ["definition", ..] => None,
+                    ["member", of, name, _, offset, size] => Some(format!("member {of} {name} {offset} {size}")),
+                    _ => Some(line.to_owned()),
                 }
             })
             .collect();
@@ -558,7 +580,7 @@ with `#` is a comment. The other status words are `none` and `out-of-memory`, an
 | to write | write |
 |---|---|
 | a number past 2^53 | a decimal text, `"18446744073709551615"`; for an `f64` also `"nan"`, `"inf"`, `"-inf"` |
-| an enum's value | the entry's name |
+| an enum's value | the entry's name, or a number for a value the enum does not have |
 | a struct | `{"member": value}`, without `size`; a member not named is empty |
 | `texts`, an `array`, `bytes` | `[...]`, bytes as numbers |
 | a `value` | plain JSON, and `{"$none": true}` for none at all |
