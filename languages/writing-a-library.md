@@ -27,8 +27,7 @@ Both are ready to use for Windows, Linux and macOS on [the releases page](https:
 one file for each system, with both programs in it. They are a preview: the form of the text may still change.
 
 **Look at the hash before you start them.** `SHA256SUMS` stands beside the files and shows that yours arrived whole. It
-*does
-not show who made it, since the programs are not signed yet. This prints the hash of a file:
+does not show who made it, since the programs are not signed yet. This prints the hash of a file:
 
 ```
 sha256sum weivel-tools-linux-x64.tar.gz
@@ -36,10 +35,8 @@ shasum -a 256 weivel-tools-macos-arm64.tar.gz
 Get-FileHash weivel-tools-windows-x64.zip
 ```
 
-**If your system refuses to start them**, that is because a browser marks what it downloads and nobody has signed it.
-*Once
-the hash is right, take the mark off these two files alone, in the folder they were unpacked to. On Windows, in
-PowerShell:
+**If your system refuses to start them**, that is because a browser marks what it downloads and nobody has signed it. Once
+the hash is right, take the mark off these two files alone, in the folder you unpacked. On Windows, in PowerShell:
 
 ```
 Unblock-File weivel-library.exe, weivel-describe.exe
@@ -132,8 +129,7 @@ end <number of lines before this one>
   frees an answer. A handle names its release wherever it stands, as an input too, and in the release itself:
   `operation shopping_table close nothing` takes `parameter list handle input none shopping_list - close`.
 - **`borrows`** says a table handed in is not kept after the call, **`blocks`** that the operation may wait, and
-  **`cancels`** that it ends a running call of another
-  *([more](https://github.com/weivel/standard/tree/HEAD/docs/descriptions.md)).
+  **`cancels`** that it ends a running call of another ([more](https://github.com/weivel/standard/tree/HEAD/docs/descriptions.md)).
 - **Yes or no** has no kind of its own: take a `u32` with an enum of two entries.
 - **A nested table**, one that is handed in or answered, has its own `definition` after the contract's; `of` says which
   contract it was copied from.
@@ -164,8 +160,8 @@ enum shopping_table shopping_unit
 The standard's own structs for `value`, with their offsets, are
 [a table](https://github.com/weivel/standard/tree/HEAD/docs/structs.md), and `weivel-library layout` prints them.
 `weivel-library` names the line of every fault by its number in the file. For a fault in what the lines say together it
-also names the place, counted from 0: `operations[1].parameters[1].release` is the release of the second parameter of
-the second operation. Its advice there still speaks of a C struct: where it says NULL or NONE, write `-` or `none`.
+also names the place, counted from 0: `operations[1].parameters[1].release` is the release of the second parameter of the
+second operation. Its advice there still speaks of a C struct: where it says NULL or NONE, write `-` or `none`.
 
 The text has no place for what an operation means, what a number stands for, or on which thread a table is called back.
 Write that for people, in the library's own documentation, one entry for each operation.
@@ -199,14 +195,14 @@ crate-type = ["cdylib"]
 The text says what is passed; these say how, and no tool finds every breach of them:
 
 - **Status.** A `u32`: 0 ok, 1 none (there is no such thing), 2 malformed (the caller broke the call: a NULL that must
-  not be, a struct too small, an answer whose `storage` is not NULL), 3 refused (understood and declined), 4 out of
-  memory. A library fills an answer on 0 alone and a refusal on 3 alone, and a refusal may be NULL.
+  not be, a struct too small, an answer whose `storage` is not NULL), 3 refused (understood and declined), 4 out of memory. A library
+  fills an answer on 0 alone and a refusal on 3 alone, and a refusal may be NULL.
 - **`size`.** A struct that begins with its `size` belongs to the caller, who may have been built before your last
   member was added, or after the next one will be. Read and write only the bytes its `size` covers. Answer malformed
   only when it ends before the first shape; never compare it with your own struct's size. A member the caller does not
   have reads as empty, and a function past a table's `size` is not called. Writing your whole struct into a smaller one
-  overwrites the caller's memory. Never change `size`. What a longer struct holds past yours you never filled, so it
-  asks nothing of you.
+  overwrites the caller's memory. Never change `size`. What a longer struct holds past yours you never filled, so it asks
+  nothing of you.
 - **Growing.** New members and operations are added at the end, the numbers for the first shape stay, and the revision
   rises by one, in the text and in `library.json`.
 - **Whoever answers, frees.** What an answer points at is yours until the caller hands it to the release the text names.
@@ -219,8 +215,8 @@ The text says what is passed; these say how, and no tool finds every breach of t
   beyond that.
 - **Unloading.** A program may unload a library it no longer uses, and code that then still runs, a thread or a signal
   handler of yours or of something you depend on, ends the program. End your threads in the last release, and keep the
-  library loaded when you cannot: `GetModuleHandleExW` with `GET_MODULE_HANDLE_EX_FLAG_PIN` on Windows, a second
-  `dlopen` of itself with `RTLD_NODELETE` elsewhere.
+  library loaded when you cannot: `GetModuleHandleExW` with `GET_MODULE_HANDLE_EX_FLAG_PIN` on Windows, a second `dlopen`
+  of itself with `RTLD_NODELETE` elsewhere.
 
 ## The example, in Rust
 
@@ -374,8 +370,8 @@ The text becomes part of the library through `include_str!`, with a NUL after it
 - Cargo tells a test nothing of where the shared library lies, so build it first, with a `cargo build` of its own, and
   hand its path to the tests below.
 - A panic still prints a line to the program's error stream, and running out of memory still ends the program.
-- `rustc` links through `cc` on Linux and macOS, and on Windows through Visual Studio's linker, unless told otherwise.
-  It compiles no C with them.
+- `rustc` links through `cc` on Linux and macOS, and on Windows through Visual Studio's linker, unless told otherwise. It
+  compiles no C with them.
 
 ## A second text: a handle, a list and numbers
 
@@ -425,13 +421,13 @@ struct shopping_table shopping_table sized 2
 end 39
 ```
 
-- **The handle** `list` names its type, which is a name of yours and described nowhere, and its release `close`, in
-  every parameter it stands in, those of `close` included.
-- **An array** says `struct` and the struct's name, and then the member or parameter that counts it. That one is a
-  `size` and stands beside it, in the same struct or the same operation. The struct is `unsized`, since its size may
-  never change.
-- **An enum's value** would be `member unit u32 none shopping_unit - -`, with `enum shopping_table shopping_unit` and
-  its entries after the structs.
+- **The handle** `list` names its type, which is a name of yours and described nowhere, and its release `close`, in every
+  parameter it stands in, those of `close` included.
+- **An array** says `struct` and the struct's name, and then the member or parameter that counts it. That one is a `size`
+  and stands beside it, in the same struct or the same operation. The struct is `unsized`, since its size may never
+  change.
+- **An enum's value** would be `member unit u32 none shopping_unit - -`, with `enum shopping_table shopping_unit` and its
+  entries after the structs.
 
 In Rust these are the structs and the table. A handle goes in as `*mut List` and comes out through `*mut *mut List`; an
 array goes in as a pointer and its count:
@@ -503,12 +499,11 @@ unsafe extern "C" fn close(_: *mut c_void, list: *mut List) {
 
 - **Zig**: a panic ends the program and cannot be caught, so build with safety on, answer every error as a status, and
   take every pointer as `?*`. `zig build-lib -dynamic -O ReleaseSafe --name greeting greeting.zig` makes the shared
-  library. For the layout test, `std.meta.fieldNames`, `@offsetOf`, `@FieldType` and `@sizeOf` print the lines of a
-  struct by themselves, and `zig test greeting.zig` compares them. A status is `enum(u32) { ok, none, malformed,
-  refused, out_of_memory, _ }`, open for numbers to come.
+  library. For the layout test, `std.meta.fieldNames`, `@offsetOf`, `@FieldType` and `@sizeOf` print the lines of a struct
+  by themselves, and `zig test greeting.zig` compares them. A status is `enum(u32) { ok, none, malformed, refused, out_of_memory, _ }`, open for
+  numbers to come.
 - **C**: adding to the largest signed number is undefined, and so is reading a struct past the caller's `size`.
-- **Go** builds a shared library only with a C compiler at hand, and brings a runtime of its own that cannot be
-  unloaded.
+- **Go** builds a shared library only with a C compiler at hand, and brings a runtime of its own that cannot be unloaded.
 
 ## The three tests
 
@@ -540,11 +535,11 @@ entry <enum> <name> <number>
 operation <table> <name> <offset>
 ```
 
-Print the lines from `struct` on from your own structs, every struct of the text and the table, and compare both ways,
-so one that is missing on either side is found. Compare the size of each member and the first shape too: a member made
-smaller can leave every offset as it was, and no other test finds that or a wrong number after `sized`. At the end of
-`src/lib.rs`, run by `weivel-library layout greeting.contracts > layout.txt` and then `cargo test` with
-`LAYOUT=layout.txt` in the environment:
+Print the lines from `struct` on from your own structs, every struct of the text and the table, and compare both ways, so
+one that is missing on either side is found. Compare the size of each member and the first shape too: a member made
+smaller can leave every offset as it was, and no other test finds that or a wrong number after `sized`. At the end of `src/lib.rs`, run by
+`weivel-library layout greeting.contracts > layout.txt` and then `cargo test` with `LAYOUT=layout.txt` in the
+environment:
 
 ```rust
 #[cfg(test)]
@@ -565,8 +560,8 @@ mod layout {
         };
     }
 
-    /// LAYOUT names a file `weivel-library layout greeting.contracts` wrote. A struct missing in the list below is
-    found /// too, since the text has it.
+    /// LAYOUT names a file `weivel-library layout greeting.contracts` wrote. A struct missing in the list below is found
+    /// too, since the text has it.
     #[test]
     fn is_what_the_text_says() {
         let mut ours: Vec<String> = Vec::new();
@@ -626,9 +621,8 @@ example.shopping open {} ok {"list": "$list"}
 example.shopping add {"list": "$list", "text": "milk", "amount": 2} ok
 example.shopping add {"list": "$list", "text": "bread", "amount": 1} ok
 example.shopping add {"list": null, "text": "milk", "amount": 2} malformed
-example.shopping read {"list": "$list"} ok {"answer": {"total": 3, "items": [{"text": "milk", "amount": 2}, {"text":
-"bread", "amount": 1}]}} example.shopping count {"items": [{"text": "milk", "amount": 2}, {"text": "tea", "amount": 5}]}
-ok {"total": 7}
+example.shopping read {"list": "$list"} ok {"answer": {"total": 3, "items": [{"text": "milk", "amount": 2}, {"text": "bread", "amount": 1}]}}
+example.shopping count {"items": [{"text": "milk", "amount": 2}, {"text": "tea", "amount": 5}]} ok {"total": 7}
 ```
 
 The program releases every answer itself; a line releases a kept handle only to test what comes after. It runs the
