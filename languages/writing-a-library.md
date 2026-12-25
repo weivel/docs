@@ -23,10 +23,34 @@ Three things, handed to a user as two files, the shared library and its `library
 Two programs of [weivel/standard](https://github.com/weivel/standard) serve every language: `weivel-library` checks,
 lays out and calls a library, and `weivel-describe` writes a text from a C header, if you have one.
 
-<!-- tools: the only paragraph that changes once there is a download -->
-There is no download yet, so they are built once from source, which needs Git, CMake and a C compiler. Your library
-needs none of the three. In a checkout of `weivel/standard`, with a checkout of `weivel/core` at `siblings/core` at the
-commit `repo.json` names:
+Both are ready to use for Windows, Linux and macOS on [the releases page](https://github.com/weivel/standard/releases):
+one file for each system, with both programs in it. They are a preview: the form of the text may still change.
+
+**Look at the hash before you start them.** `SHA256SUMS` stands beside the files and shows that yours arrived whole. It does
+not show who made it, since the programs are not signed yet. This prints the hash of a file:
+
+```
+sha256sum weivel-tools-linux-x64.tar.gz
+shasum -a 256 weivel-tools-macos-arm64.tar.gz
+Get-FileHash weivel-tools-windows-x64.zip
+```
+
+**If your system refuses to start them**, that is because a browser marks what it downloads and nobody has signed it. Once
+the hash is right, take the mark off these two files alone. On Windows, in PowerShell:
+
+```
+Unblock-File weivel-library.exe, weivel-describe.exe
+```
+
+On macOS, in a terminal:
+
+```
+xattr -d com.apple.quarantine weivel-library weivel-describe
+```
+
+For another system they are built once from source, which needs Git, CMake and a C compiler; your library needs none of
+the three. In a checkout of `weivel/standard`, with checkouts of what its `repo.json` names under `siblings`, at the
+commits it names:
 
 ```
 cmake -S . -B build
