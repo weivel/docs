@@ -135,8 +135,9 @@ enum shopping_table shopping_unit
 
 The standard's own structs for `value`, with their offsets, are
 [a table](https://github.com/weivel/standard/tree/HEAD/docs/structs.md), and `weivel-library layout` prints them.
-`weivel-library` names a line it cannot read by its number. A fault in what the lines say together it names by its place,
-counted from 0: `operations[1].parameters[1].release` is the release of the second parameter of the second operation.
+`weivel-library` names the line of every fault by its number in the file. For a fault in what the lines say together it
+also names the place, counted from 0: `operations[1].parameters[1].release` is the release of the second parameter of the
+second operation. Its advice there still speaks of a C struct: where it says NULL or NONE, write `-` or `none`.
 
 The text has no place for what an operation means, what a number stands for, or on which thread a table is called back.
 Write that for people, in the library's own documentation, one entry for each operation.
