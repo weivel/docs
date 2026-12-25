@@ -103,7 +103,7 @@ end <number of lines before this one>
   by value are `unsized`, with 0.
 - **`count`** names the `size` parameter or member beside a list that counts it. **`release`** names the operation that
   frees an answer. A handle names its release wherever it stands, as an input too, and in the release itself:
-  `operation shop close nothing` takes `parameter order handle input none shop_order - close`.
+  `operation shopping_table close nothing` takes `parameter list handle input none shopping_list - close`.
 - **`borrows`** says a table handed in is not kept after the call, **`blocks`** that the operation may wait, and
   **`cancels`** that it ends a running call of another ([more](https://github.com/weivel/standard/tree/HEAD/docs/descriptions.md)).
 - **A nested table**, one that is handed in or answered, has its own `definition` after the contract's; `of` says which
@@ -334,6 +334,123 @@ The text becomes part of the library through `include_str!`, with a NUL after it
 - `rustc` links through `cc` on Linux and macOS, and on Windows through Visual Studio's linker, unless told otherwise. It
   compiles no C with them.
 
+## A second text: a handle, a list and numbers
+
+The greeting has no handle and no array. This service keeps a shopping list behind a handle, answers its items, and
+counts a list that is handed in:
+
+```
+weivel-contracts 1
+contract example.shopping 1
+  answered-by shopping_table_of
+definition shopping_table 6
+operation shopping_table open status
+  parameter context context input none - - -
+  parameter list handle answer none shopping_list - close
+operation shopping_table add status
+  parameter context context input none - - -
+  parameter list handle input none shopping_list - close
+  parameter text text input none - - -
+  parameter amount u32 input none - - -
+operation shopping_table read status
+  parameter context context input none - - -
+  parameter list handle input none shopping_list - close
+  parameter answer pointer answer struct shopping_items - release_items
+operation shopping_table count status
+  parameter context context input none - - -
+  parameter items array input struct shopping_item item_count -
+  parameter item_count size input none - - -
+  parameter total u64 answer none - - -
+operation shopping_table close nothing
+  parameter context context input none - - -
+  parameter list handle input none shopping_list - close
+operation shopping_table release_items nothing
+  parameter context context input none - - -
+  parameter answer pointer answer struct shopping_items - -
+struct shopping_table shopping_items sized 5
+  member size u32 none - - -
+  member total u64 none - - -
+  member items array struct shopping_item item_count -
+  member item_count size none - - -
+  member storage storage none - - -
+struct shopping_table shopping_item unsized 0
+  member text text none - - -
+  member amount u32 none - - -
+struct shopping_table shopping_table sized 2
+  member size u32 none - - -
+  member context context none - - -
+end 39
+```
+
+- **The handle** `list` names its type, which is a name of yours and described nowhere, and its release `close`, in every
+  parameter it stands in, those of `close` included.
+- **An array** says `struct` and the struct's name, and then the member or parameter that counts it. That one is a `size`
+  and stands beside it, in the same struct or the same operation. The struct is `unsized`, since its size may never
+  change.
+- **An enum's value** would be `member unit u32 none shopping_unit - -`, with `enum shopping_table shopping_unit` and its
+  entries after the structs.
+
+In Rust these are the structs and the table. A handle goes in as `*mut List` and comes out through `*mut *mut List`; an
+array goes in as a pointer and its count:
+
+```rust
+#[repr(C)]
+struct Item {
+    text: *const c_char,
+    amount: u32,
+}
+
+#[repr(C)]
+struct Items {
+    size: u32,
+    total: u64,
+    items: *const Item,
+    item_count: usize,
+    storage: *mut c_void,
+}
+
+/// The handle. Only this library looks inside, so it needs no `#[repr(C)]` and no lines in the text.
+struct List {
+    entries: Mutex<Vec<(CString, u32)>>,
+}
+
+#[repr(C)]
+struct Table {
+    size: u32,
+    context: *mut c_void,
+    open: unsafe extern "C" fn(*mut c_void, *mut *mut List) -> Status,
+    add: unsafe extern "C" fn(*mut c_void, *mut List, *const c_char, u32) -> Status,
+    read: unsafe extern "C" fn(*mut c_void, *mut List, *mut Items) -> Status,
+    count: unsafe extern "C" fn(*mut c_void, *const Item, usize, *mut u64) -> Status,
+    close: unsafe extern "C" fn(*mut c_void, *mut List),
+    release_items: unsafe extern "C" fn(*mut c_void, *mut Items),
+}
+```
+
+`guarded` runs its work inside `catch_unwind`. The handle is one box, made by the operation that answers it and freed by
+its release. It may be used from two threads at once, so what changes in it stands behind a lock:
+
+```rust
+unsafe extern "C" fn open(_: *mut c_void, list: *mut *mut List) -> Status {
+    guarded(|| {
+        if list.is_null() {
+            return MALFORMED;
+        }
+        let made = Box::new(List { entries: Mutex::new(Vec::new()) });
+        unsafe { list.write(Box::into_raw(made)) };
+        OK
+    })
+}
+
+unsafe extern "C" fn close(_: *mut c_void, list: *mut List) {
+    let _ = catch_unwind(AssertUnwindSafe(|| {
+        if !list.is_null() {
+            drop(unsafe { Box::from_raw(list) });
+        }
+    }));
+}
+```
+
 ## In another language
 
 | | embed the text | lay a struct out as C does | export |
@@ -349,7 +466,8 @@ The text becomes part of the library through `include_str!`, with a NUL after it
 
 ## The three tests
 
-A machine cannot see from a finished library what its functions take, so an author needs all three:
+**`check` alone proves little**: it cannot see two members or two operations in each other's place, since a machine
+cannot see from a finished library what its functions take. An author needs all three:
 
 | test | what it finds |
 |---|---|
@@ -368,7 +486,8 @@ member <struct> <name> <kind> <offset> <size>
 operation <table> <name> <offset>
 ```
 
-Print the same from your own structs and compare. At the end of `src/lib.rs`, run by
+Print the same from your own structs, every struct of the text and the table, and compare both ways, so one that is
+missing on either side is found. At the end of `src/lib.rs`, run by
 `weivel-library layout greeting.contracts > layout.txt` and then `cargo test` with `LAYOUT=layout.txt` in the
 environment:
 
@@ -384,7 +503,8 @@ mod layout {
         };
     }
 
-    /// LAYOUT names a file `weivel-library layout greeting.contracts` wrote.
+    /// LAYOUT names a file `weivel-library layout greeting.contracts` wrote. A struct missing in the list below is found
+    /// too, since the text has it.
     #[test]
     fn is_what_the_text_says() {
         let mut ours: Vec<String> = Vec::new();
@@ -393,7 +513,7 @@ mod layout {
         places!(ours, Table, "greeting_table", "member" size "member" context
             "operation" greet "operation" release_answer "operation" release_refusal);
         let written = std::fs::read_to_string(std::env::var("LAYOUT").expect("LAYOUT names a file")).unwrap();
-        let mut texts: Vec<String> = written
+        let texts: Vec<String> = written
             .lines()
             .filter_map(|line| {
                 let words: Vec<&str> = line.split(' ').collect();
@@ -405,9 +525,10 @@ mod layout {
                 }
             })
             .collect();
-        ours.sort();
-        texts.sort();
-        assert_eq!(ours, texts);
+        let forgotten: Vec<&String> = texts.iter().filter(|line| !ours.contains(line)).collect();
+        let otherwise: Vec<&String> = ours.iter().filter(|line| !texts.contains(line)).collect();
+        let is_same = forgotten.is_empty() && otherwise.is_empty();
+        assert!(is_same, "the text alone says {forgotten:#?}, this list alone {otherwise:#?}");
     }
 }
 ```
@@ -433,10 +554,25 @@ with `#` is a comment. The other status words are `none` and `out-of-memory`, an
 | a struct | `{"member": value}`, without `size`; a member not named is empty |
 | `texts`, an `array`, `bytes` | `[...]`, bytes as numbers |
 | a `value` | plain JSON, and `{"$none": true}` for none at all |
-| a `handle` or an answered table | `"$name"` as an answer keeps it and as an input hands it in; `$name <operation> ...` calls the table |
+| a `handle` | `"$name"` as an answer keeps it, and as an input hands it in; a handle is never called |
+| an answered table | `"$name"` as an answer keeps it, and `$name <operation> ...` calls it |
 | a table handed in | the calls it must hear, in order: `[{"operation": {arguments}, "answers": "status"}]`, `ok` when left out |
 
-The program releases every answer itself; a line releases a kept handle only to test what comes after.
+The second text's calls show a handle and lists:
+
+```
+weivel-calls 1
+example.shopping open {} ok {"list": "$list"}
+example.shopping add {"list": "$list", "text": "milk", "amount": 2} ok
+example.shopping add {"list": "$list", "text": "bread", "amount": 1} ok
+example.shopping add {"list": null, "text": "milk", "amount": 2} malformed
+example.shopping read {"list": "$list"} ok {"answer": {"total": 3, "items": [{"text": "milk", "amount": 2}, {"text": "bread", "amount": 1}]}}
+example.shopping count {"items": [{"text": "milk", "amount": 2}, {"text": "tea", "amount": 5}]} ok {"total": 7}
+```
+
+The program releases every answer itself; a line releases a kept handle only to test what comes after. It runs the
+library in a process of its own, and says which call ended the program or kept silent for ten seconds (`--wait` changes
+that). The usual cause is a struct laid out otherwise than its text says, so run the layout test before this one.
 
 Run it three times, so callers older and newer than your library are tested too:
 
