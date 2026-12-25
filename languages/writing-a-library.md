@@ -174,6 +174,8 @@ The text says what is passed; these say how, and no tool finds every breach of t
 - **Threads.** One table serves every caller, so every operation may be called from any thread at any time. Hold no lock
   while calling a table that was handed in.
 - **Nothing unwinds out.** A crash must not travel from the library into its caller.
+- **Descriptions.** The contracts of a library are valid until its host closes the library, and nothing hands them out
+  beyond that.
 - **Unloading.** A program may unload a library it no longer uses, and code that then still runs, a thread or a signal
   handler of yours or of something you depend on, ends the program. End your threads in the last release, and keep the
   library loaded when you cannot: `GetModuleHandleExW` with `GET_MODULE_HANDLE_EX_FLAG_PIN` on Windows, a second `dlopen`
@@ -466,6 +468,10 @@ unsafe extern "C" fn close(_: *mut c_void, list: *mut List) {
 
 ## The three tests
 
+**In Rust and Zig nothing checks your library until your tests do.** A misspelt function name builds without a word, and
+only a host, or the first test below, finds it. So put the three into the tests your build runs. Only the CMake function
+the standard gives to C, `weivel_test_contracts`, runs the first one in the build itself.
+
 **`check` alone proves little**: it cannot see two members or two operations in each other's place, since a machine
 cannot see from a finished library what its functions take. An author needs all three:
 
@@ -478,11 +484,13 @@ cannot see from a finished library what its functions take. An author needs all 
 A host does the first at every load. The other two are the author's alone, and only the third finds two functions of one
 shape that were swapped.
 
-**The layout.** `weivel-library layout greeting.contracts` prints a line for each struct, member and function:
+**The layout.** `weivel-library layout greeting.contracts` prints a line for each struct, member, entry of an enum and
+function:
 
 ```
 struct <name> <size> <first shape>
 member <struct> <name> <kind> <offset> <size>
+entry <enum> <name> <number>
 operation <table> <name> <offset>
 ```
 
