@@ -199,9 +199,11 @@ The text says what is passed; these say how, and no tool finds every breach of t
   4 out of memory, 5 outcome unknown (whoever answers handed the work on and cannot say whether it was done). A library
   fills an answer on 0 alone and a refusal on 3 alone, and a refusal may be NULL. After 3 a
   caller may try again, since nothing was done; after 5 it first asks what became of it. A library that does its own
-  work never answers 5; one whose work is a call to somebody else answers what that call was told, 5 included, and
-  never turns a 5 into a 3. A Rust plugin's method passes it on with `?`, a
-  TypeScript one by letting the error through.
+  work answers 5 only when that failed half way; one whose work is a call to somebody else answers what that call was
+  told, 5 included, answers 5 when it cannot read what came back, and never turns a 5 into a 3. In C you return that
+  status yourself. A Rust plugin's method passes it on with `?`, and one that panics is told as 5. A TypeScript one
+  passes it on by letting the error through, and throws an error of its own only when nothing was done, since that is
+  told as 3.
 - **`size`.** A struct that begins with its `size` belongs to the caller, who may have been built before your last
   member was added, or after the next one will be. Read and write only the bytes its `size` covers. Answer malformed
   only when it ends before the first shape; never compare it with your own struct's size. A member the caller does not
@@ -606,7 +608,7 @@ example.greeting greet {"name": null} malformed
 Inputs and answers are JSON by the names in the text: every input is given, `null` for NULL, and a count is filled by
 itself. Answers stand after `ok` and a refusal after `refused`, and only what is named is compared. A line that begins
 with `#` is a comment. The other status words are `none`, `out-of-memory` and `outcome-unknown`, and
-`nothing` for a release.
+`nothing` for a release. A file that says `outcome-unknown` begins with `weivel-calls 2`.
 
 | to write | write |
 |---|---|
