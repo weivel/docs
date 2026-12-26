@@ -195,8 +195,11 @@ crate-type = ["cdylib"]
 The text says what is passed; these say how, and no tool finds every breach of them:
 
 - **Status.** A `u32`: 0 ok, 1 none (there is no such thing), 2 malformed (the caller broke the call: a NULL that must
-  not be, a struct too small, an answer whose `storage` is not NULL), 3 refused (understood and declined), 4 out of memory. A library
-  fills an answer on 0 alone and a refusal on 3 alone, and a refusal may be NULL.
+  not be, a struct too small, an answer whose `storage` is not NULL), 3 refused (understood and declined),
+  4 out of memory, 5 outcome unknown (whoever answers handed the work on and cannot say whether it was done). A library
+  fills an answer on 0 alone and a refusal on 3 alone, and a refusal may be NULL. After 3 a
+  caller may try again, since nothing was done; after 5 it first asks what became of it. A library that does its own
+  work never answers 5.
 - **`size`.** A struct that begins with its `size` belongs to the caller, who may have been built before your last
   member was added, or after the next one will be. Read and write only the bytes its `size` covers. Answer malformed
   only when it ends before the first shape; never compare it with your own struct's size. A member the caller does not
@@ -500,8 +503,8 @@ unsafe extern "C" fn close(_: *mut c_void, list: *mut List) {
 - **Zig**: a panic ends the program and cannot be caught, so build with safety on, answer every error as a status, and
   take every pointer as `?*`. `zig build-lib -dynamic -O ReleaseSafe --name greeting greeting.zig` makes the shared
   library. For the layout test, `std.meta.fieldNames`, `@offsetOf`, `@FieldType` and `@sizeOf` print the lines of a struct
-  by themselves, and `zig test greeting.zig` compares them. A status is `enum(u32) { ok, none, malformed, refused, out_of_memory, _ }`, open for
-  numbers to come.
+  by themselves, and `zig test greeting.zig` compares them. A status is
+  `enum(u32) { ok, none, malformed, refused, out_of_memory, outcome_unknown, _ }`, open for numbers to come.
 - **C**: adding to the largest signed number is undefined, and so is reading a struct past the caller's `size`.
 - **Go** builds a shared library only with a C compiler at hand, and brings a runtime of its own that cannot be unloaded.
 
@@ -600,7 +603,8 @@ example.greeting greet {"name": null} malformed
 
 Inputs and answers are JSON by the names in the text: every input is given, `null` for NULL, and a count is filled by
 itself. Answers stand after `ok` and a refusal after `refused`, and only what is named is compared. A line that begins
-with `#` is a comment. The other status words are `none` and `out-of-memory`, and `nothing` for a release.
+with `#` is a comment. The other status words are `none`, `out-of-memory` and `outcome-unknown`, and
+`nothing` for a release.
 
 | to write | write |
 |---|---|

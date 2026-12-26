@@ -73,7 +73,8 @@ services](https://github.com/weivel/standard/tree/HEAD/docs/services.md), under 
 
 A host program may serve, on a Unix socket or a named pipe only its user can reach, the capabilities its plugins
 provide, and another host program may import them: each imported provider stands in the importer's core as a mirror
-plugin, so a consumer calls it like any provider and is told, as a revocation, when its process ends. Calls are
+plugin, so a consumer calls it like any provider and is told, as a revocation, when its process ends. A call
+that left and whose answer never came back is answered "outcome unknown", never "refused". Calls are
 encoded by walking the contract's description, never as JSON; the frame and its payloads are
 [the standard's wire](https://github.com/weivel/standard/tree/HEAD/docs/wire.md). Built in C's host program; TypeScript
 and Rust follow (S-102), and every describable kind but a context and an answer's storage will cross (rev 25). Beyond
