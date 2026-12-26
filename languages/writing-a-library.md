@@ -201,9 +201,9 @@ The text says what is passed; these say how, and no tool finds every breach of t
   caller may try again, since nothing was done; after 5 it first asks what became of it. A library that does its own
   work answers 5 only when that failed half way; one whose work is a call to somebody else answers what that call was
   told, 5 included, answers 5 when it cannot read what came back, and never turns a 5 into a 3. In C you return that
-  status yourself. A Rust plugin's method passes it on with `?`, and one that panics is told as 5. A TypeScript one
-  passes it on by letting the error through, and throws an error of its own only when nothing was done, since that is
-  told as 3.
+  status yourself. A Rust plugin's method passes it on with `?`, and one that panics is told as 5, as is a closure
+  you hand in that panics. A TypeScript one passes it on by letting the error through, and throws an error of its own
+  only when nothing was done, since that is told as 3.
 - **`size`.** A struct that begins with its `size` belongs to the caller, who may have been built before your last
   member was added, or after the next one will be. Read and write only the bytes its `size` covers. Answer malformed
   only when it ends before the first shape; never compare it with your own struct's size. A member the caller does not
