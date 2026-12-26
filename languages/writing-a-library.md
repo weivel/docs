@@ -199,7 +199,9 @@ The text says what is passed; these say how, and no tool finds every breach of t
   4 out of memory, 5 outcome unknown (whoever answers handed the work on and cannot say whether it was done). A library
   fills an answer on 0 alone and a refusal on 3 alone, and a refusal may be NULL. After 3 a
   caller may try again, since nothing was done; after 5 it first asks what became of it. A library that does its own
-  work never answers 5.
+  work never answers 5; one whose work is a call to somebody else answers what that call was told, 5 included, and
+  never turns a 5 into a 3. A Rust plugin's method passes it on with `?`, a
+  TypeScript one by letting the error through.
 - **`size`.** A struct that begins with its `size` belongs to the caller, who may have been built before your last
   member was added, or after the next one will be. Read and write only the bytes its `size` covers. Answer malformed
   only when it ends before the first shape; never compare it with your own struct's size. A member the caller does not
